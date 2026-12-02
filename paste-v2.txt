@@ -1,0 +1,332 @@
+Create each file below at the exact path shown and copy its content EXACTLY,
+character for character, between the BEGIN and END lines (not including those lines).
+Do not reformat, rename or "improve" anything. Do not change any other file.
+Reply ONLY with the paths you created and their line counts.
+
+===== BEGIN FILE: public/room.js (73 lines) =====
+// Isometric room with a door ajar. renderRoom(svgEl); setRoomOpen(svgEl, 0..100)
+// Pure SVG + tiny JS (no libraries). Light spills onto the floor as the door opens.
+const NS = "http://www.w3.org/2000/svg";
+const R = { top:[200,130], right:[340,210], bottom:[200,290], left:[60,210], H:112 };
+const wallDir = [0.8682, 0.4962];          // along the right wall (normalized 140,80)
+const inward = [-0.8682, 0.4962];          // into the room from the right wall
+const t0 = 0.36, t1 = 0.62, DOOR_H = 74;
+const lerp = (a,b,t)=>[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+const up = (p,h)=>[p[0], p[1]-h];
+const pts = (...ps)=>ps.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ");
+function el(tag, attrs, parent){ const n=document.createElementNS(NS,tag); for(const k in attrs) n.setAttribute(k,attrs[k]); parent&&parent.appendChild(n); return n; }
+
+export function renderRoom(svg){
+  svg.setAttribute("viewBox","0 0 400 330");
+  svg.innerHTML = "";
+  const defs = el("defs",{},svg);
+  const g1 = el("radialGradient",{id:"rm-glow",cx:"50%",cy:"50%",r:"50%"},defs);
+  el("stop",{offset:"0%","stop-color":"#F2B45A","stop-opacity":"0.9"},g1);
+  el("stop",{offset:"100%","stop-color":"#F2B45A","stop-opacity":"0"},g1);
+  const g2 = el("linearGradient",{id:"rm-spill",gradientUnits:"userSpaceOnUse"},defs);
+  el("stop",{offset:"0%","stop-color":"#F7C57A","stop-opacity":"0.85"},g2);
+  el("stop",{offset:"100%","stop-color":"#F2B45A","stop-opacity":"0"},g2);
+  const blur = el("filter",{id:"rm-blur",x:"-50%",y:"-50%",width:"200%",height:"200%"},defs);
+  el("feGaussianBlur",{stdDeviation:"10"},blur);
+
+  const {top,right,bottom,left,H} = R;
+  // floor + walls
+  el("polygon",{points:pts(top,right,bottom,left),fill:"#1B2128"},svg);
+  el("polygon",{points:pts(left,top,up(top,H),up(left,H)),fill:"#252D35"},svg);
+  el("polygon",{points:pts(top,right,up(right,H),up(top,H)),fill:"#2C353E"},svg);
+  // skirting + edges
+  el("polyline",{points:pts(up(left,H),up(top,H),up(right,H)),fill:"none",stroke:"rgba(255,255,255,.10)","stroke-width":"1"},svg);
+  el("polyline",{points:pts(left,top,right),fill:"none",stroke:"rgba(255,255,255,.08)","stroke-width":"1"},svg);
+  el("line",{x1:top[0],y1:top[1],x2:top[0],y2:top[1]-H,stroke:"rgba(255,255,255,.08)"},svg);
+  // rug
+  const rc=[170,232]; el("polygon",{points:pts([rc[0]-50,rc[1]],[rc[0],rc[1]-28],[rc[0]+50,rc[1]],[rc[0],rc[1]+28]),fill:"#232B33",stroke:"rgba(255,255,255,.05)"},svg);
+  // two chairs facing each other (the conversation): simple iso blocks
+  chair(svg,[132,224],"#3E4A57"); chair(svg,[206,250],"#3E4A57");
+  // spill (under door light), opening, glow, panel
+  const d0 = lerp(top,right,t0), d1 = lerp(top,right,t1);
+  const sb = el("filter",{id:"rm-soft",x:"-30%",y:"-30%",width:"160%",height:"160%"},defs); el("feGaussianBlur",{stdDeviation:"2.5"},sb);
+  el("polygon",{id:"rm-spillpoly",points:pts(d0,d1,d1,d0),fill:"#F2B45A",filter:"url(#rm-soft)"},svg);
+  el("polygon",{points:pts(d0,d1,up(d1,DOOR_H),up(d0,DOOR_H)),fill:"#F2B45A",id:"rm-gap"},svg);
+  el("ellipse",{id:"rm-halo",cx:((d0[0]+d1[0])/2).toFixed(1),cy:((d0[1]+d1[1])/2-DOOR_H/2).toFixed(1),rx:"46",ry:"52",fill:"url(#rm-glow)",filter:"url(#rm-blur)",opacity:"0.3"},svg);
+  el("polygon",{points:pts(d0,d1,up(d1,DOOR_H),up(d0,DOOR_H)),fill:"none",stroke:"#11161B","stroke-width":"3"},svg);
+  el("polygon",{id:"rm-panel",fill:"#1E6B66",stroke:"#15504C","stroke-width":"1.5"},svg);
+  el("circle",{id:"rm-knob",r:"2.2",fill:"#FAF7F2"},svg);
+  svg._door = {d0,d1,w:Math.hypot(d1[0]-d0[0],d1[1]-d0[1])};
+  setRoomOpen(svg, 0);
+}
+function chair(svg,[x,y],c){
+  el("polygon",{points:pts([x-15,y],[x,y-9],[x+15,y],[x,y+9]),fill:c},svg);
+  el("polygon",{points:pts([x-15,y],[x,y+9],[x,y+16],[x-15,y+7]),fill:"#2A333C"},svg);
+  el("polygon",{points:pts([x,y+9],[x+15,y],[x+15,y+7],[x,y+16]),fill:"#222A32"},svg);
+}
+export function setRoomOpen(svg, open){
+  const s = svg._door; if(!s) return;
+  const a = Math.max(0,Math.min(100,open))/100 * (Math.PI*0.47);  // up to ~85 degrees
+  const dir = [wallDir[0]*Math.cos(a)+inward[0]*Math.sin(a), wallDir[1]*Math.cos(a)+inward[1]*Math.sin(a)];
+  const e = [s.d0[0]+dir[0]*s.w, s.d0[1]+dir[1]*s.w];
+  svg.querySelector("#rm-panel").setAttribute("points", pts(s.d0, e, up(e,DOOR_H), up(s.d0,DOOR_H)));
+  const k = lerp(s.d0, e, 0.82); const kn = svg.querySelector("#rm-knob"); kn.setAttribute("cx",k[0].toFixed(1)); kn.setAttribute("cy",(k[1]-DOOR_H*0.48).toFixed(1));
+  const reach = 10 + open*0.95;   // light spill length on floor, widening slightly
+  const widen = [wallDir[0]*open*0.12, wallDir[1]*open*0.12];
+  const f0 = [s.d0[0]+inward[0]*reach*0.6, s.d0[1]+inward[1]*reach*0.6];
+  const f1 = [s.d1[0]+inward[0]*reach+widen[0], s.d1[1]+inward[1]*reach+widen[1]];
+  const sp = svg.querySelector("#rm-spillpoly");
+  sp.setAttribute("points", pts(s.d0, s.d1, f1, f0)); sp.setAttribute("opacity", (open/100*0.55).toFixed(2));
+  const mid = lerp(s.d0, s.d1, 0.6), g = svg.querySelector("#rm-spill");
+  g.setAttribute("x1", mid[0].toFixed(1)); g.setAttribute("y1", mid[1].toFixed(1));
+  g.setAttribute("x2", (mid[0]+inward[0]*reach).toFixed(1)); g.setAttribute("y2", (mid[1]+inward[1]*reach).toFixed(1));
+  svg.querySelector("#rm-halo").setAttribute("opacity", (0.2+open/110).toFixed(2));
+}
+===== END FILE: public/room.js =====
+
+===== BEGIN FILE: public/landing.html (249 lines) =====
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajar: practice the conversation that keeps the door open</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family:"Bricolage"; src:url("/fonts/bricolage.woff2") format("woff2"); font-weight:200 800; font-display:swap; }
+@font-face { font-family:"Instrument"; src:url("/fonts/instrument-italic.woff2") format("woff2"); font-style:italic; font-display:swap; }
+@font-face { font-family:"GeistMono"; src:url("/fonts/geist-mono.woff2") format("woff2"); font-display:swap; }
+:root{
+  --night:#111519; --night-2:#151A1F; --surface:#1B2127; --surface-2:#222930; --line:rgba(242,237,228,.09);
+  --text:#F2EDE4; --muted:#A3ABB4; --light:#F2B45A; --light-ink:#1E1407; --teal:#3BA196; --teal-deep:#1E6B66;
+  --good:#6CCB95; --alert:#F29482;
+  --display:"Bricolage", ui-sans-serif, system-ui, sans-serif; --serif:"Instrument", Georgia, serif;
+  --mono:"GeistMono", ui-monospace, SFMono-Regular, Menlo, monospace; --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --wrap:1120px; --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html{background:var(--night);color:var(--text);-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font:17px/1.6 var(--sans);overflow-x:hidden}
+/* grid rails (Congrue-style structure) */
+body::before,body::after{content:"";position:fixed;top:0;bottom:0;width:1px;background:var(--line);z-index:0;pointer-events:none}
+body::before{left:max(16px,calc(50% - var(--wrap)/2 - 24px))} body::after{right:max(16px,calc(50% - var(--wrap)/2 - 24px))}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px;position:relative;z-index:1}
+a{color:inherit}
+.mono{font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--light)}
+:focus-visible{outline:2px solid var(--light);outline-offset:3px;border-radius:6px}
+/* nav */
+.nav{position:sticky;top:0;z-index:5;backdrop-filter:blur(10px);background:rgba(17,21,25,.72);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 24px/1 var(--display);letter-spacing:-.02em}
+.nav-links{display:flex;gap:28px;align-items:center;font:14px var(--mono);letter-spacing:.04em}
+.nav-links a:not(.btn){text-decoration:none;color:var(--muted)} .nav-links a:not(.btn):hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;gap:10px;font:600 16px/1 var(--sans);border-radius:999px;padding:16px 24px;min-height:52px;border:1px solid transparent;cursor:pointer;text-decoration:none;transition:transform .15s var(--ease),background .2s,border-color .2s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--light);color:var(--light-ink)} .btn-primary:hover{background:#F6C373}
+.btn-ghost{background:transparent;color:var(--text);border-color:rgba(242,237,228,.22)} .btn-ghost:hover{border-color:var(--text)}
+.btn-sm{padding:10px 16px;min-height:40px;font-size:14px}
+.btn .arrow{transition:transform .2s var(--ease)} .btn:hover .arrow{transform:translateX(3px)}
+/* hero */
+.hero{min-height:calc(100svh - 64px);display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:40px;padding:56px 0 72px}
+.hero h1{font:600 clamp(44px,6.6vw,92px)/.98 var(--display);letter-spacing:-.035em;margin:18px 0 24px}
+.hero h1 em{font:400 italic 1.06em/1 var(--serif);color:var(--light);letter-spacing:-.01em}
+.word{display:inline-block;opacity:0;transform:translateY(.4em);animation:rise .8s var(--ease) forwards;animation-delay:calc(var(--i)*70ms + 150ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+.lead{font-size:clamp(18px,1.6vw,21px);color:var(--muted);max-width:34ch;margin:0 0 32px}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap}
+.room{width:100%;max-width:520px;justify-self:center;filter:drop-shadow(0 40px 60px rgba(0,0,0,.45))}
+.hero-note{margin-top:28px;font:13px var(--mono);color:var(--muted);letter-spacing:.04em}
+/* sections */
+section{padding:112px 0;border-top:1px solid var(--line)}
+.sec-head{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end;margin-bottom:56px}
+h2{font:600 clamp(34px,4.4vw,60px)/1.02 var(--display);letter-spacing:-.03em;margin:12px 0 0}
+h2 em{font:400 italic 1.06em var(--serif);color:var(--light)}
+.sec-head p{color:var(--muted);margin:0;max-width:44ch}
+/* demo (Congrue-style inline product demo) */
+.demo{display:grid;grid-template-columns:1.15fr .85fr;gap:24px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px}
+.toggle{display:inline-flex;background:var(--night);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:24px}
+.toggle button{white-space:nowrap;font:13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:none;border:0;border-radius:999px;padding:10px 16px;cursor:pointer;min-height:40px}
+.toggle button[aria-pressed=true]{background:var(--surface-2);color:var(--text)}
+.bubble{padding:14px 18px;border-radius:20px;max-width:88%;margin:0 0 12px;opacity:0;transform:translateY(8px);animation:rise .45s var(--ease) forwards}
+.bubble.you{background:var(--teal-deep);margin-left:auto;border-bottom-right-radius:6px}
+.bubble.them{background:var(--surface-2);border-bottom-left-radius:6px;animation-delay:.35s}
+.who{font:12px var(--mono);letter-spacing:.06em;color:var(--muted);margin:0 0 6px;text-transform:uppercase}
+.coach{margin-top:16px;padding:14px 16px;border:1px dashed rgba(242,237,228,.18);border-radius:14px;font-size:15px;opacity:0;animation:rise .45s var(--ease) .7s forwards}
+.pill{display:inline-block;font:12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border-radius:999px;margin-right:8px}
+.pill.close{background:rgba(242,148,130,.14);color:var(--alert)} .pill.open{background:rgba(108,203,149,.14);color:var(--good)}
+.meter-big{display:flex;flex-direction:column;justify-content:space-between}
+.meter-num{font:600 clamp(64px,8vw,112px)/1 var(--display);letter-spacing:-.04em}
+.meter-num small{font-size:.35em;color:var(--muted);letter-spacing:0;margin-left:6px}
+.bar{height:6px;border-radius:6px;background:rgba(242,237,228,.08);overflow:hidden;margin:16px 0 8px}
+.bar i{display:block;height:100%;background:var(--light);border-radius:6px;transition:width .6s var(--ease)}
+.room-mini{width:100%;max-width:260px;align-self:center}
+/* how it works: sticky room */
+.how{display:grid;grid-template-columns:1fr 1fr;gap:56px}
+.how-sticky{position:sticky;top:96px;align-self:start}
+.step{padding:40px 0;border-bottom:1px solid var(--line);opacity:.4;transition:opacity .4s}
+.step.on{opacity:1}
+.step .n{font:13px var(--mono);color:var(--light);letter-spacing:.08em}
+.step h3{font:600 32px/1.1 var(--display);letter-spacing:-.02em;margin:10px 0 10px}
+.step p{color:var(--muted);margin:0;max-width:40ch}
+/* proof */
+.proof{display:grid;grid-template-columns:1fr 1.2fr;gap:56px;align-items:center}
+.stat{font:600 clamp(110px,16vw,220px)/.85 var(--display);letter-spacing:-.06em;color:var(--light)}
+.stat-cap{font-size:20px;max-width:30ch;margin:16px 0 8px}
+.src{font:12px var(--mono);color:var(--muted);letter-spacing:.04em}
+.principles{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.principles div{background:var(--night-2);padding:28px}
+.principles h3{font:600 22px/1.15 var(--display);margin:8px 0 8px;letter-spacing:-.01em}
+.principles p{margin:0;color:var(--muted);font-size:15px}
+/* final */
+.final{text-align:center;padding:144px 0}
+.final h2{font-size:clamp(44px,7vw,104px)}
+.final .cta-row{justify-content:center;margin-top:36px}
+footer{border-top:1px solid var(--line);padding:28px 0;font:13px var(--mono);color:var(--muted);letter-spacing:.03em}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.calm{background:none;border:1px solid var(--line);color:var(--muted);font:13px var(--mono);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:36px}
+.calm[aria-pressed=true]{color:var(--light);border-color:var(--light)}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease),transform .8s var(--ease)} .reveal.in{opacity:1;transform:none}
+/* calm mode + reduced motion */
+html[data-calm] *, html[data-calm] *::before{animation:none!important;transition:none!important}
+html[data-calm] .word, html[data-calm] .bubble, html[data-calm] .coach, html[data-calm] .reveal{opacity:1!important;transform:none!important}
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} .word,.bubble,.coach,.reveal{opacity:1!important;transform:none!important} html{scroll-behavior:auto} }
+/* responsive */
+@media (max-width:880px){
+  .toggle button{font-size:11.5px;padding:10px 12px}
+  .hero{grid-template-columns:1fr;min-height:auto;padding-top:32px;gap:8px} .room{order:-1;max-width:380px}
+  .sec-head,.demo,.how,.proof{grid-template-columns:1fr} .how-sticky{position:relative;top:0;max-width:340px}
+  .nav-links a:not(.btn){display:none} section{padding:80px 0} .principles{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="/" aria-label="Ajar home"><img src="/logo.svg" alt="" width="30" height="30">ajar</a>
+  <nav class="nav-links" aria-label="Sections"><a href="#demo">How it feels</a><a href="#how">How it works</a><a href="#why">Why it works</a>
+    <a class="btn btn-primary btn-sm" href="#" data-go="scenarios">Start practicing</a></nav>
+</div></header>
+
+<main>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <p class="mono">For the person who's worried</p>
+      <h1 aria-label="Someone you love is in a scam. Keep the door open.">
+        <span class="word" style="--i:0">Someone</span> <span class="word" style="--i:1">you</span> <span class="word" style="--i:2">love</span> <span class="word" style="--i:3">is</span> <span class="word" style="--i:4">in</span> <span class="word" style="--i:5">a</span> <span class="word" style="--i:6">scam.</span>
+        <span class="word" style="--i:7">Keep</span> <span class="word" style="--i:8">the</span> <span class="word" style="--i:9">door</span> <span class="word" style="--i:10"><em>open.</em></span>
+      </h1>
+      <p class="lead">"It's a scam!" closes it. Practice the conversation first with someone who reacts like a real person, then leave with a plan.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#" data-go="scenarios" id="hero-cta">Start practicing <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#" data-go="check">Someone I know, right now</a>
+      </div>
+      <p class="hero-note">Free · No account · Nothing saved</p>
+    </div>
+    <svg class="room" id="room-hero" role="img" aria-label="A room with a door slightly open and warm light coming in"></svg>
+  </div>
+</div>
+
+<section id="demo"><div class="wrap">
+  <div class="sec-head reveal">
+    <div><p class="mono">One sentence</p><h2>Same worry. <em>Two</em> doors.</h2></div>
+    <p>Linda put $5,000 into a stock "mentor" group and plans to add $20,000 by Friday. Watch what one sentence does.</p>
+  </div>
+  <div class="demo reveal">
+    <div class="panel">
+      <div class="toggle" role="group" aria-label="Choose how to say it">
+        <button aria-pressed="true" data-way="a">Say "it's a scam"</button>
+        <button aria-pressed="false" data-way="b">Ask a question</button>
+      </div>
+      <div id="demo-chat" aria-live="polite"></div>
+    </div>
+    <div class="panel meter-big">
+      <div><p class="who">How open Linda is</p><div class="meter-num"><span id="demo-num">5</span><small>%</small></div>
+      <div class="bar"><i id="demo-bar" style="width:5%"></i></div><p class="src">Moves by fixed, tested rules, not AI mood</p></div>
+      <svg class="room-mini" id="room-demo" aria-hidden="true"></svg>
+    </div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap how">
+  <div class="how-sticky"><svg class="room" id="room-how" aria-hidden="true"></svg></div>
+  <div>
+    <p class="mono">How it works</p>
+    <div class="step on" data-open="15"><span class="n">01</span><h3>Talk to them, safely.</h3><p>Pick a situation, or describe your person: their name, what they believe, how much they've put in. They answer like a real person would.</p></div>
+    <div class="step" data-open="45"><span class="n">02</span><h3>Watch the door.</h3><p>Blame and pressure close it. Questions, empathy and offering to check together open it. A coach explains every move in one line.</p></div>
+    <div class="step" data-open="70"><span class="n">03</span><h3>Keep your best lines.</h3><p>Ajar saves the sentences that opened the door, so you start the real conversation with the right words.</p></div>
+    <div class="step" data-open="90"><span class="n">04</span><h3>Act in the right order.</h3><p>A warning-sign check that never says "safe", and a plan that starts with the bank when money just left.</p></div>
+  </div>
+</div></section>
+
+<section id="why"><div class="wrap proof">
+  <div class="reveal"><p class="mono">Why it works</p><div class="stat">68%</div>
+    <p class="stat-cap">of family intervention cases studied ended in resistance or continued involvement.</p>
+    <p class="src">Wang et al., 2026 · 13,082 Reddit posts · arXiv:2611.24899</p></div>
+  <div class="principles reveal">
+    <div><p class="mono">01</p><h3>Rules, not vibes</h3><p>The door moves by fixed rules you can test, not by the AI's opinion.</p></div>
+    <div><p class="mono">02</p><h3>No verdicts</h3><p>Ajar never calls anything "safe". It shows warning signs and lets you verify.</p></div>
+    <div><p class="mono">03</p><h3>Bank first</h3><p>If money just left, the plan starts with a call to the bank. Speed matters.</p></div>
+    <div><p class="mono">04</p><h3>Nothing saved</h3><p>No accounts. Your person's details stay in the session and disappear.</p></div>
+  </div>
+</div></section>
+
+<section class="final"><div class="wrap">
+  <p class="mono">Practice once</p>
+  <h2>Talk for real <em>tonight.</em></h2>
+  <div class="cta-row"><a class="btn btn-primary" href="#" data-go="scenarios">Start practicing <span class="arrow" aria-hidden="true">→</span></a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>ajar · Not legal or financial advice. If money just left, call the bank now.</span>
+  <button class="calm" id="calm" aria-pressed="false">Calm mode: off</button>
+</div></footer>
+
+<script type="module">
+import { renderRoom, setRoomOpen } from "/room.js";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm = () => reduce || document.documentElement.hasAttribute("data-calm");
+// smooth door tween
+function tweenTo(svg, to){ const from = svg._open ?? 0; if (calm()) { setRoomOpen(svg,to); svg._open=to; return; }
+  const t0 = performance.now(), d = 700; cancelAnimationFrame(svg._raf);
+  const step = (t)=>{ const k = Math.min(1,(t-t0)/d), e = 1-Math.pow(1-k,3); const v = from+(to-from)*e; setRoomOpen(svg,v); svg._open=v; if(k<1) svg._raf=requestAnimationFrame(step); };
+  svg._raf = requestAnimationFrame(step); }
+const hero = document.getElementById("room-hero"), demo = document.getElementById("room-demo"), how = document.getElementById("room-how");
+[hero, demo, how].forEach(s=>{ renderRoom(s); s._open=0; });
+setTimeout(()=>tweenTo(hero, 25), 500);
+const cta = document.getElementById("hero-cta");
+cta.addEventListener("mouseenter", ()=>tweenTo(hero, 45)); cta.addEventListener("mouseleave", ()=>tweenTo(hero, 25));
+cta.addEventListener("focus", ()=>tweenTo(hero, 45)); cta.addEventListener("blur", ()=>tweenTo(hero, 25));
+
+// demo: real replies captured from the live app
+const WAYS = {
+  a: { you:"Mom, this is a scam!", them:"It is not a scam, stop talking to me like I'm a child who doesn't know anything!",
+       pill:["close","Door closed 25"], coach:"\"This is a scam!\" sounds like blame. Try an open question about how it started.", open:5 },
+  b: { you:"I'm sorry, Mom. I just care about you. How did you first find this group?", them:"Thank you for saying that, I know you mean well. A stranger added me on WhatsApp a few weeks ago, and Professor Mark teaches us so much every day.",
+       pill:["open","Door opened 20"], coach:"The apology and an open question lowered her guard. Keep asking, don't argue.", open:50 }
+};
+const chat = document.getElementById("demo-chat");
+function show(way){
+  const w = WAYS[way]; chat.replaceChildren();
+  const mk=(cls,who,text)=>{ const d=document.createElement("div"); d.className="bubble "+cls; const p=document.createElement("p"); p.className="who"; p.textContent=who; const t=document.createElement("div"); t.textContent=text; d.append(p,t); return d; };
+  const c=document.createElement("div"); c.className="coach"; const pill=document.createElement("span"); pill.className="pill "+w.pill[0]; pill.textContent=w.pill[1]; c.append(pill, document.createTextNode(w.coach));
+  chat.append(mk("you","You",w.you), mk("them","Linda",w.them), c);
+  document.getElementById("demo-num").textContent = w.open; document.getElementById("demo-bar").style.width = w.open+"%";
+  tweenTo(demo, w.open);
+  document.querySelectorAll("[data-way]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.way===way)));
+}
+document.querySelectorAll("[data-way]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.way)));
+show("a");
+
+// sticky room opens as the steps scroll by
+const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ document.querySelectorAll(".step").forEach(s=>s.classList.toggle("on", s===e.target)); tweenTo(how, +e.target.dataset.open); } }), {rootMargin:"-45% 0px -45% 0px"});
+document.querySelectorAll(".step").forEach(s=>io.observe(s)); setRoomOpen(how, 15); how._open=15;
+const io2 = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io2.unobserve(e.target);} }), {threshold:.15});
+document.querySelectorAll(".reveal").forEach(r=>io2.observe(r));
+
+// calm mode (wowww-style accessibility toggle), remembered per browser
+const calmBtn = document.getElementById("calm");
+function setCalm(on){ document.documentElement.toggleAttribute("data-calm", on); calmBtn.setAttribute("aria-pressed", String(on)); calmBtn.textContent = "Calm mode: " + (on ? "on" : "off"); try{ localStorage.setItem("ajar-calm", on ? "1":"0"); }catch{} }
+try{ if(localStorage.getItem("ajar-calm")==="1") setCalm(true); }catch{}
+calmBtn.addEventListener("click", ()=>setCalm(!document.documentElement.hasAttribute("data-calm")));
+</script>
+</body>
+</html>
+===== END FILE: public/landing.html =====
