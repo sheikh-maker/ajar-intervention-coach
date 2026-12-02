@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajar: practice the conversation that keeps the door open</title>
+<meta name="description" content="Someone you love may be in a scam. Practice the conversation first with a simulated loved one who reacts like a real person.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a href="/" class="brand" aria-label="Ajar home"><img src="/logo.svg" alt="" width="32" height="32"><span>ajar</span></a>
+</header>
+<main id="app" aria-live="polite">
+  <section id="view-home" class="view">
+    <p class="eyebrow">For the person who's worried</p>
+    <h1>Someone you love may be in a scam. Don't close the door.</h1>
+    <p class="lead">"It's a scam!" usually makes people defend it. Practice the conversation first with a simulated loved one who reacts like a real person, then get a clear plan.</p>
+    <div class="choices">
+      <button class="card" data-go="scenarios"><span class="card-icon" aria-hidden="true">💬</span><strong>Practice a conversation</strong><span>Three realistic situations. See what opens the door and what closes it.</span></button>
+      <button class="card" data-go="check"><span class="card-icon" aria-hidden="true">🧭</span><strong>Someone I know, right now</strong><span>Check the warning signs, get a bank-first plan, then rehearse.</span></button>
+    </div>
+    <ol class="how">
+      <li><strong>Talk.</strong> Your words move the door: blame closes it, questions open it.</li>
+      <li><strong>Learn.</strong> A coach explains each move in one line.</li>
+      <li><strong>Act.</strong> Leave with a plan: call the bank first if money just left.</li>
+    </ol>
+  </section>
+
+  <section id="view-scenarios" class="view" hidden>
+    <button class="back" data-go="home">← Back</button>
+    <h2>Who are you talking to?</h2>
+    <div id="scenario-list" class="choices"></div>
+  </section>
+
+  <section id="view-chat" class="view" hidden>
+    <button class="back" data-go="home">← Back</button>
+    <h2 id="chat-title"></h2>
+    <details class="brief"><summary>What you know about the situation</summary><ul id="chat-facts"></ul></details>
+    <div class="meter" role="group" aria-label="How open they are">
+      <svg class="door" viewBox="0 0 48 64" aria-hidden="true">
+        <rect x="6" y="4" width="36" height="56" rx="3" class="door-frame"/>
+        <polygon id="door-light" class="door-light" points="38,7 39,7 39,57 38,57"/>
+        <polygon id="door-panel" class="door-panel" points="9,7 38,7 38,57 9,57"/>
+      </svg>
+      <div class="meter-body">
+        <div class="meter-row"><span>How open they are</span><strong id="meter-value">30%</strong></div>
+        <div class="bar" aria-hidden="true"><div id="meter-fill"></div></div>
+        <p class="fine">Blame and pressure close the door. Questions, empathy and offering to check together open it.</p>
+      </div>
+    </div>
+    <ol id="messages" class="messages"></ol>
+    <div id="error-box" class="error" hidden role="alert"><span id="error-text"></span> <button id="retry-btn" class="small">Try again</button></div>
+    <form id="composer">
+      <label for="input" class="sr">Your message</label>
+      <textarea id="input" rows="2" maxlength="800" placeholder="What would you say?" required></textarea>
+      <div class="row"><button type="submit" id="send-btn">Send</button><button type="button" id="restart-btn" class="secondary">Start over</button></div>
+    </form>
+    <div id="done-box" class="done" hidden>
+      <div class="share" id="share-card">
+        <img src="/logo.svg" alt="" width="40" height="40">
+        <p class="share-q">Could you talk someone you love out of a scam?</p>
+        <p id="share-stats" class="share-stats"></p>
+        <p class="share-url">Practice at <span id="share-url"></span></p>
+      </div>
+      <p id="done-text"></p>
+      <div class="row"><button id="copy-btn">Copy link to share</button><button id="again-btn" class="secondary">Try another</button></div>
+    </div>
+  </section>
+
+  <section id="view-check" class="view" hidden>
+    <button class="back" data-go="home">← Back</button>
+    <h2>What's happening?</h2>
+    <p class="lead small-lead">Nothing here uses AI and nothing is saved. Answer what you know.</p>
+    <form id="check-form">
+      <fieldset><legend>Type of situation</legend>
+        <label><input type="radio" name="scamType" value="investment" required> Investment group or trading app</label>
+        <label><input type="radio" name="scamType" value="impersonation"> Someone claiming to be an official or the bank</label>
+        <label><input type="radio" name="scamType" value="job"> Online job or paid "tasks"</label>
+      </fieldset>
+      <fieldset><legend>Did money leave in the last 48 hours?</legend>
+        <label><input type="radio" name="recent" value="yes" required> Yes</label>
+        <label><input type="radio" name="recent" value="no"> No, or not sure</label>
+      </fieldset>
+      <fieldset><legend>Which of these are true?</legend><div id="flags"></div></fieldset>
+      <button type="submit">See warning signs and plan</button>
+    </form>
+    <div id="check-result" hidden>
+      <div id="risk-box" class="risk"><p class="risk-label">Warning signs</p><strong id="risk-summary"></strong><ul id="risk-signs"></ul></div>
+      <h3>What to do, in order</h3>
+      <ol id="plan" class="plan"></ol>
+      <button id="rehearse-btn">Rehearse the conversation →</button>
+    </div>
+  </section>
+</main>
+<footer class="foot">Not legal or financial advice. If money just left, call the bank now using the number on the card.</footer>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
